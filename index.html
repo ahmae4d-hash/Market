@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الهايبر ماركت</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">🏪 نظام إدارة الهايبر ماركت</div>
+    <nav class="viewSwitch">
+      <button id="navDashboard" class="navBtn active" type="button">لوحة المدير</button>
+      <button id="navCashier" class="navBtn" type="button">شاشة الكاشير</button>
+    </nav>
+    <div id="connBadge" class="badge offline">غير متصل</div>
+  </header>
+
+  <!-- ===================== MANAGER DASHBOARD ===================== -->
+  <section id="dashboardView" class="view dashboardTheme active">
+
+    <div class="statsGrid">
+      <div class="statCard">
+        <span class="statLabel">إجمالي المبيعات</span>
+        <span id="statRevenue" class="statValue">0.00</span>
+      </div>
+      <div class="statCard">
+        <span class="statLabel">إجمالي التكلفة</span>
+        <span id="statCost" class="statValue">0.00</span>
+      </div>
+      <div class="statCard profit">
+        <span class="statLabel">صافي الربح</span>
+        <span id="statProfit" class="statValue">0.00</span>
+      </div>
+      <div class="statCard">
+        <span class="statLabel">عدد الفواتير</span>
+        <span id="statInvoices" class="statValue">0</span>
+      </div>
+      <div class="statCard sync">
+        <span class="statLabel">فواتير بانتظار المزامنة</span>
+        <span id="statQueue" class="statValue">0</span>
+      </div>
+    </div>
+
+    <div class="dashGrid">
+
+      <div class="panel">
+        <h2>الأداء حسب القسم</h2>
+        <table class="dataTable">
+          <thead>
+            <tr><th>القسم</th><th>المبيعات</th><th>التكلفة</th><th>الربح</th></tr>
+          </thead>
+          <tbody id="categoryBreakdownBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>سجل مزامنة الفواتير</h2>
+        <ul id="syncLog" class="syncLog"></ul>
+      </div>
+
+      <div class="panel wide">
+        <div class="panelHeader">
+          <h2>إدارة المخزون</h2>
+          <button id="btnShowAddProduct" class="btnPrimary" type="button">+ إضافة منتج</button>
+        </div>
+
+        <form id="productForm" class="productForm hidden">
+          <input type="hidden" id="pf_editingId">
+          <input type="text" id="pf_id" placeholder="الباركود / الكود" required>
+          <input type="text" id="pf_sku" placeholder="الكود السريع (SKU)" required>
+          <input type="text" id="pf_name" placeholder="اسم المنتج" required>
+          <input type="text" id="pf_category" placeholder="القسم" required>
+          <input type="number" id="pf_buyPrice" placeholder="سعر الشراء" step="0.01" required>
+          <input type="number" id="pf_sellPrice" placeholder="سعر البيع" step="0.01" required>
+          <input type="number" id="pf_stock" placeholder="الكمية بالمخزن" required>
+          <input type="number" id="pf_reorderLimit" placeholder="حد التنبيه" required>
+          <div class="formActions">
+            <button type="submit" class="btnPrimary">حفظ المنتج</button>
+            <button type="button" id="pf_cancel" class="btnGhost">إلغاء</button>
+          </div>
+        </form>
+
+        <table class="dataTable">
+          <thead>
+            <tr>
+              <th>الباركود</th><th>SKU</th><th>الاسم</th><th>القسم</th>
+              <th>شراء</th><th>بيع</th><th>المخزون</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel wide">
+        <h2>رفع دفعة منتجات (CSV)</h2>
+        <p class="hint">صيغة كل سطر: الباركود,SKU,الاسم,القسم,سعر الشراء,سعر البيع,المخزون,حد التنبيه</p>
+        <textarea id="csvInput" rows="5" placeholder="1050,60,مثال منتج,بقالة,10,15,20,5"></textarea>
+        <button id="btnImportCsv" class="btnPrimary" type="button">استيراد المنتجات</button>
+        <div id="csvResult" class="hint"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== CASHIER POS ===================== -->
+  <section id="cashierView" class="view cashierTheme">
+
+    <div class="cashierGrid">
+
+      <div class="posLeft">
+        <div class="searchBar">
+          <input type="text" id="posSearchInput" placeholder="بحث بالاسم أو اكتب الكود ثم Enter... (F2)" autocomplete="off">
+          <div id="skuBuffer" class="skuBuffer"></div>
+        </div>
+        <div id="suggestions" class="suggestions"></div>
+        <div id="productGrid" class="productGrid"></div>
+      </div>
+
+      <div class="posRight">
+        <div class="cartHeader">
+          <h2>الفاتورة الحالية</h2>
+          <div class="cartActions">
+            <button id="btnHoldBill" class="btnGhost" type="button">تعليق (تجميد)</button>
+            <button id="btnNewBill" class="btnGhost" type="button">فاتورة جديدة (F1)</button>
+          </div>
+        </div>
+
+        <div class="cartList" id="cartList"></div>
+
+        <div class="cartTotals">
+          <div class="totalRow"><span>الإجمالي</span><span id="cartTotal">0.00</span></div>
+        </div>
+
+        <button id="btnCheckout" class="btnCheckout" type="button">💰 دفع وطباعة (F5)</button>
+
+        <div class="parkedSection">
+          <h3>الفواتير المعلقة</h3>
+          <ul id="parkedList" class="parkedList"></ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== RECEIPT MODAL ===================== -->
+  <div id="receiptModal" class="modalOverlay hidden">
+    <div class="modalBox receiptBox">
+      <h2>فاتورة البيع</h2>
+      <div id="receiptContent"></div>
+      <button id="btnCloseReceipt" class="btnPrimary" type="button">إغلاق</button>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script src="data.js"></script>
+  <script src="search.js"></script>
+  <script src="sync.js"></script>
+  <script src="cashier.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
